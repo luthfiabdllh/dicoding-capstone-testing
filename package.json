@@ -1,19 +1,30 @@
 {
-  "name": "netmonk",
+  "name": "tumbass-e2e-testing",
   "version": "1.0.0",
+  "description": "End-to-end Playwright-BDD test suite untuk sistem Tumbass (Frontend, Backend, dan AI)",
   "main": "index.js",
   "scripts": {
     "generate": "bddgen",
+    "typecheck": "tsc --noEmit",
     "test": "npm run generate && playwright test",
+    "test:smoke": "npm run generate && playwright test --grep \"@smoke\"",
+    "test:p0": "npm run generate && playwright test --grep \"@p0\"",
+    "test:reviews": "npm run generate && playwright test --grep \"@reviews\"",
+    "test:platform": "npm run generate && playwright test --grep \"@platform\"",
+    "test:mobile": "npm run generate && playwright test --project=chromium-mobile --grep \"@mobile\"",
     "test:debug": "npm run generate && playwright test --debug",
     "test:ui": "npm run generate && playwright test --ui",
     "test:headed": "npm run generate && playwright test --headed",
     "report": "playwright show-report"
   },
-  "keywords": [],
+  "keywords": [
+    "playwright",
+    "playwright-bdd",
+    "tumbass",
+    "e2e"
+  ],
   "author": "",
   "license": "ISC",
-  "description": "",
   "devDependencies": {
     "@cucumber/cucumber": "^12.7.0",
     "@faker-js/faker": "^10.3.0",

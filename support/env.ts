@@ -1,40 +1,53 @@
 import 'dotenv/config';
 
-/**
- * Centralized environment variables loader.
- * All env variable access should go through this file.
- */
+export type StaffRole = 'owner' | 'admin' | 'cashier';
+
 export const env = {
-  // URLs
-  baseUrl: process.env.BASE_URL || 'http://localhost:3000',
+  // Multi-surface URLs
+  publicBaseUrl:
+    process.env.PUBLIC_BASE_URL || 'http://www.tumbass.localhost:5173',
+  tenantBaseUrl:
+    process.env.TENANT_BASE_URL || 'http://banyubening.tumbass.localhost:5173',
+  platformBaseUrl:
+    process.env.PLATFORM_BASE_URL || 'http://admin.tumbass.localhost:5173',
+  apiBaseUrl: process.env.API_BASE_URL || 'http://localhost:4050',
+  aiBaseUrl: process.env.AI_BASE_URL || 'http://localhost:8000',
 
-  // Valid credentials
-  validEmail: process.env.VALID_EMAIL || '',
-  validPassword: process.env.VALID_PASSWORD || '',
+  // Staff credentials
+  ownerEmail: process.env.OWNER_EMAIL || 'banyubening@tumbass.my.id',
+  ownerPassword: process.env.OWNER_PASSWORD || 'Password123!',
+  ownerPin: process.env.OWNER_PIN || '123456',
 
-  // Invalid credentials
-  invalidEmail: process.env.INVALID_EMAIL || 'wrong@example.com',
-  invalidPassword: process.env.INVALID_PASSWORD || 'wrongpassword',
+  adminEmail: process.env.ADMIN_EMAIL || 'banyubening.admin@tumbass.my.id',
+  adminPassword: process.env.ADMIN_PASSWORD || 'Password123!',
 
-  // Timeouts
-  defaultTimeout: Number(process.env.DEFAULT_TIMEOUT) || 30000,
+  cashierEmail: process.env.CASHIER_EMAIL || 'banyubening.cashier@tumbass.my.id',
+  cashierPassword: process.env.CASHIER_PASSWORD || 'Password123!',
 
-  // CI flag
+  // Platform Admin
+  platformAdminEmail: process.env.PLATFORM_ADMIN_EMAIL || 'admin@tumbass.my.id',
+  platformAdminPassword: process.env.PLATFORM_ADMIN_PASSWORD || '',
+
+  // Seeded table QR token (optional override)
+  seededTableToken: process.env.SEEDED_TABLE_TOKEN || '',
+
+  // Negative test credentials
+  invalidEmail: process.env.INVALID_EMAIL || 'wrong@tumbass.my.id',
+  invalidPassword: process.env.INVALID_PASSWORD || 'WrongPassword123!',
+
+  defaultTimeout: Number(process.env.DEFAULT_TIMEOUT) || 30_000,
   isCI: !!process.env.CI,
 };
 
-/**
- * Validate that required environment variables are set.
- * Call this at the start of a test suite if needed.
- */
-export function validateEnv() {
-  const required: (keyof typeof env)[] = ['validEmail', 'validPassword'];
-  const missing = required.filter((key) => !env[key]);
-
-  if (missing.length > 0) {
-    throw new Error(
-      `Missing required environment variables: ${missing.join(', ')}\n` +
-        `Make sure the .env file is configured. See .env.example as a reference.`
-    );
+export function credentialsForRole(role: StaffRole): {
+  email: string;
+  password: string;
+} {
+  if (role === 'owner') {
+    return { email: env.ownerEmail, password: env.ownerPassword };
   }
+  if (role === 'admin') {
+    return { email: env.adminEmail, password: env.adminPassword };
+  }
+  return { email: env.cashierEmail, password: env.cashierPassword };
 }

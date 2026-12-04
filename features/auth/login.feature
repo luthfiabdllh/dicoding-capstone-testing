@@ -1,22 +1,26 @@
 @auth
-Feature: Login
+Feature: Tenant Staff Login
 
   Background:
-    Given the user opens the login page
+    Given the staff user opens the tenant login page
 
-  @login-success
-  Scenario: Successful login with valid credentials
-    When the user enters "valid" email and "valid" password
-    And the user clicks the Login button
-    Then the user is redirected to the dashboard
+  @p0 @login-success
+  Scenario Outline: Successful login redirects each staff role properly
+    When the staff user logs in with "<role>" credentials
+    Then the staff user is redirected to the "<expectedUrl>" workspace
 
-  @login-failed
+    Examples:
+      | role    | expectedUrl |
+      | owner   | /dashboard  |
+      | admin   | /app        |
+      | cashier | /cashier    |
+
+  @p0 @login-failed
   Scenario: Failed login with invalid credentials
-    When the user enters "invalid" email and "invalid" password
-    And the user clicks the Login button
-    Then the user sees a login error message
+    When the staff user enters invalid credentials and submits
+    Then the staff user sees a login error alert
 
-  @login-empty
+  @p1 @login-empty
   Scenario: Failed login when fields are empty
-    When the user clicks the Login button without filling the form
-    Then the user sees required field validation messages
+    When the staff user submits the empty login form
+    Then the staff user sees required field validation messages

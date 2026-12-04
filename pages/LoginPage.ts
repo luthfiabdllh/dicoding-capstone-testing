@@ -1,88 +1,49 @@
 import { Page, Locator, expect } from '@playwright/test';
+import { env } from '../support/env';
 
-/**
- * Page Object Model for the Login page.
- * Encapsulates all UI interactions and elements on the login page.
- */
 export class LoginPage {
   readonly page: Page;
-
-  // Locators
   readonly emailInput: Locator;
   readonly passwordInput: Locator;
   readonly loginButton: Locator;
-  readonly errorMessage: Locator;
-  readonly emailError: Locator;
-  readonly passwordError: Locator;
+  readonly errorAlert: Locator;
 
   constructor(page: Page) {
     this.page = page;
-
-    // Use semantic locators (role, label, testid) instead of CSS/XPath
     this.emailInput = page.getByLabel('Email');
-    this.passwordInput = page.getByLabel('Password');
-    this.loginButton = page.getByRole('button', { name: /login|sign in/i });
-    this.errorMessage = page.getByTestId('login-error');
-    this.emailError = page.getByTestId('email-error');
-    this.passwordError = page.getByTestId('password-error');
+    this.passwordInput = page.getByLabel('Kata sandi');
+    this.loginButton = page.getByRole('button', { name: /^masuk$/i });
+    this.errorAlert = page.getByRole('alert');
   }
 
-  /**
-   * Navigate to the login page
-   */
   async goto() {
-    await this.page.goto('/login');
-    await this.page.waitForLoadState('networkidle');
+    await this.page.goto(`${env.tenantBaseUrl}/login`);
+    await this.emailInput.waitFor({ state: 'visible' });
   }
 
-  /**
-   * Fill the email field
-   */
-  async fillEmail(email: string) {
+  async login(email: string, password: string) {
     await this.emailInput.fill(email);
-  }
-
-  /**
-   * Fill the password field
-   */
-  async fillPassword(password: string) {
     await this.passwordInput.fill(password);
-  }
-
-  /**
-   * Click the login button
-   */
-  async clickLoginButton() {
     await this.loginButton.click();
   }
 
-  /**
-   * Perform a full login action
-   */
-  async login(email: string, password: string) {
-    await this.fillEmail(email);
-    await this.fillPassword(password);
-    await this.clickLoginButton();
+  async clickLogin() {
+    await this.loginButton.click();
   }
 
-  /**
-   * Assert that the user is redirected to the dashboard after login
-   */
-  async expectRedirectToDashboard() {
-    await expect(this.page).toHaveURL(/dashboard|home/i);
+  async expectLoggedIn() {
+    await expect(this.page).toHaveURL(/\/(dashboard|app|cashier)/, {
+      timeout: env.defaultTimeout,
+    });
   }
 
-  /**
-   * Assert that the login error message is visible
-   */
-  async expectErrorMessage() {
-    await expect(this.errorMessage).toBeVisible();
+  async expectErrorVisible() {
+    await expect(this.errorAlert.first()).toBeVisible();
   }
 
-  /**
-   * Assert that required field validation messages are visible
-   */
   async expectValidationErrors() {
-    await expect(this.emailError.or(this.passwordError)).toBeVisible();
+    await expect(
+      this.page.getByText(/wajib|valid|tidak valid|harus diisi/i).first(),
+    ).toBeVisible();
   }
 }

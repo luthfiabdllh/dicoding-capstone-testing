@@ -1,56 +1,104 @@
+import * as fs from 'fs';
+import * as path from 'path';
 import { test as base } from 'playwright-bdd';
-import { Page } from '@playwright/test';
+import { Browser, BrowserContext, Page } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
-import { DashboardPage } from '../pages/DashboardPage';
-import { env } from '../support/env';
+import { PlatformAdminPage } from '../pages/PlatformAdminPage';
+import { ApiHelper } from '../support/api.helper';
+import { credentialsForRole, env, StaffRole } from '../support/env';
 
-/**
- * Type definitions for custom fixtures available in all tests.
- */
+const AUTH_DIR = path.resolve(__dirname, '../.auth');
+
+export interface ScenarioState {
+  tableToken?: string;
+  orderToken?: string;
+  invoiceNumber?: string;
+  lastReviewComment?: string;
+  lastResponseStatus?: number;
+  lastResponseBody?: Record<string, unknown>;
+}
+
 export type AppFixtures = {
   loginPage: LoginPage;
-  dashboardPage: DashboardPage;
-  authenticatedPage: Page;
+  apiHelper: ApiHelper;
+  scenarioState: ScenarioState;
+  ownerPage: Page;
+  adminPage: Page;
+  cashierPage: Page;
+  platformPage: Page;
 };
 
-/**
- * Extended test with all custom fixtures.
- * NOTE: In playwright-bdd v8, this must extend from 'playwright-bdd', not '@playwright/test'.
- *
- * Import this `test` in step definitions and spec files.
- */
+async function createRoleContext(
+  browser: Browser,
+  role: StaffRole | 'platform',
+): Promise<BrowserContext> {
+  fs.mkdirSync(AUTH_DIR, { recursive: true });
+  const statePath = path.join(AUTH_DIR, `${role}.json`);
+
+  if (fs.existsSync(statePath)) {
+    return browser.newContext({ storageState: statePath });
+  }
+
+  const context = await browser.newContext();
+  const page = await context.newPage();
+
+  if (role === 'platform') {
+    const platform = new PlatformAdminPage(page);
+    await platform.gotoLogin();
+    await platform.login(env.platformAdminEmail, env.platformAdminPassword);
+    await platform.expectLoggedIn();
+  } else {
+    const creds = credentialsForRole(role);
+    const login = new LoginPage(page);
+    await login.goto();
+    await login.login(creds.email, creds.password);
+    await login.expectLoggedIn();
+  }
+
+  await context.storageState({ path: statePath });
+  await page.close();
+  return context;
+}
+
 export const test = base.extend<AppFixtures>({
-  /**
-   * Fixture: ready-to-use LoginPage instance
-   */
   loginPage: async ({ page }, use) => {
-    const loginPage = new LoginPage(page);
-    await use(loginPage);
+    await use(new LoginPage(page));
   },
 
-  /**
-   * Fixture: ready-to-use DashboardPage instance
-   */
-  dashboardPage: async ({ page }, use) => {
-    const dashboardPage = new DashboardPage(page);
-    await use(dashboardPage);
+  apiHelper: async ({ request }, use) => {
+    await use(new ApiHelper(request));
   },
 
-  /**
-   * Fixture: an already-authenticated page (auto-login).
-   * Use this fixture for tests that require a logged-in state.
-   *
-   * @example
-   * Given('I am on the admin page', async ({ authenticatedPage }) => {
-   *   await authenticatedPage.goto('/admin');
-   * });
-   */
-  authenticatedPage: async ({ page }, use) => {
-    const loginPage = new LoginPage(page);
-    await loginPage.goto();
-    await loginPage.login(env.validEmail, env.validPassword);
-    await loginPage.expectRedirectToDashboard();
+  scenarioState: async ({}, use) => {
+    await use({});
+  },
+
+  ownerPage: async ({ browser }, use) => {
+    const context = await createRoleContext(browser, 'owner');
+    const page = await context.newPage();
     await use(page);
+    await context.close();
+  },
+
+  adminPage: async ({ browser }, use) => {
+    const context = await createRoleContext(browser, 'admin');
+    const page = await context.newPage();
+    await use(page);
+    await context.close();
+  },
+
+  cashierPage: async ({ browser }, use) => {
+    const context = await createRoleContext(browser, 'cashier');
+    const page = await context.newPage();
+    await use(page);
+    await context.close();
+  },
+
+  platformPage: async ({ browser }, use) => {
+    const context = await createRoleContext(browser, 'platform');
+    const page = await context.newPage();
+    await use(page);
+    await context.close();
   },
 });
 
