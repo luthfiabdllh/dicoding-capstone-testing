@@ -1,12 +1,35 @@
 @auth @rbac
 Feature: Role-Based Access Control (Owner, Admin, Cashier)
+  Each tenant role is restricted to its authorized routes and mutations.
 
   @p0
-  Scenario: Cashier cannot access Owner dashboard or Reviews moderation
-    Given a logged-in cashier navigates to "/dashboard"
-    Then the cashier is blocked from viewing the owner dashboard
-    When the cashier navigates to "/reviews"
-    Then the cashier is blocked from viewing the reviews dashboard
+  Scenario Outline: Cashier is blocked from unauthorized routes
+    When a logged-in "cashier" navigates to "<blockedPath>"
+    Then the "cashier" is redirected away from "<blockedPath>"
+
+    Examples:
+      | blockedPath          |
+      | /dashboard           |
+      | /reviews             |
+      | /staff               |
+      | /settings/restaurant |
+      | /inventory/warehouse |
+      | /assistant           |
+
+  @p0
+  Scenario Outline: Admin is blocked from Owner-only and Cashier-only routes
+    When a logged-in "admin" navigates to "<blockedPath>"
+    Then the "admin" is redirected away from "<blockedPath>"
+
+    Examples:
+      | blockedPath |
+      | /dashboard  |
+      | /cashier    |
+
+  @p0
+  Scenario: Owner is blocked from Cashier-only route
+    When a logged-in "owner" navigates to "/cashier"
+    Then the "owner" is redirected away from "/cashier"
 
   @p0
   Scenario: Owner has read-only access on the Reviews dashboard

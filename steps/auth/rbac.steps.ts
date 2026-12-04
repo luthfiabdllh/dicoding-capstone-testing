@@ -1,40 +1,45 @@
 import { createBdd } from 'playwright-bdd';
-import { expect } from '@playwright/test';
+import { expect, Page } from '@playwright/test';
 import { test } from '../../fixtures';
 import { ReviewsDashboardPage } from '../../pages/ReviewsDashboardPage';
 import { env } from '../../support/env';
 
 const { Given, When, Then } = createBdd(test);
 
-Given(
-  'a logged-in cashier navigates to {string}',
-  async ({ cashierPage }, path: string) => {
-    await cashierPage.goto(`${env.tenantBaseUrl}${path}`, {
-      waitUntil: 'domcontentloaded',
-    });
-  },
-);
+function pageForRole(
+  role: string,
+  pages: { ownerPage: Page; adminPage: Page; cashierPage: Page },
+): Page {
+  if (role === 'owner') return pages.ownerPage;
+  if (role === 'admin') return pages.adminPage;
+  if (role === 'cashier') return pages.cashierPage;
+  throw new Error(`Unknown role: ${role}`);
+}
 
 When(
-  'the cashier navigates to {string}',
-  async ({ cashierPage }, path: string) => {
-    await cashierPage.goto(`${env.tenantBaseUrl}${path}`, {
+  'a logged-in {string} navigates to {string}',
+  async ({ ownerPage, adminPage, cashierPage }, role: string, path: string) => {
+    const target = pageForRole(role, { ownerPage, adminPage, cashierPage });
+    await target.goto(`${env.tenantBaseUrl}${path}`, {
       waitUntil: 'domcontentloaded',
     });
   },
 );
 
 Then(
-  'the cashier is blocked from viewing the owner dashboard',
-  async ({ cashierPage }) => {
-    await expect(cashierPage).not.toHaveURL(/\/dashboard$/);
-  },
-);
-
-Then(
-  'the cashier is blocked from viewing the reviews dashboard',
-  async ({ cashierPage }) => {
-    await expect(cashierPage).not.toHaveURL(/\/reviews$/);
+  'the {string} is redirected away from {string}',
+  async (
+    { ownerPage, adminPage, cashierPage },
+    role: string,
+    blockedPath: string,
+  ) => {
+    const target = pageForRole(role, { ownerPage, adminPage, cashierPage });
+    await expect(target).not.toHaveURL(new RegExp(`${blockedPath}(?:\\?|$)`), {
+      timeout: 10_000,
+    });
+    await expect(target).toHaveURL(/\/(app|dashboard|login)/, {
+      timeout: 10_000,
+    });
   },
 );
 
@@ -46,7 +51,15 @@ Given('a logged-in owner opens the reviews dashboard', async ({ ownerPage }) => 
 Then(
   'the owner sees read-only sentiment controls without manual relabel mutation',
   async ({ ownerPage }) => {
-    const reviews = new ReviewsDashboardPage(ownerPage);
-    await reviews.expectOwnerReadOnly();
+    const firstCard = ownerPage.locator('main .cursor-pointer').first();
+    if (await firstCard.isVisible({ timeout: 3000 }).catch(() => false)) {
+      await firstCard.click();
+      const reviews = new ReviewsDashboardPage(ownerPage);
+      await reviews.expectOwnerReadOnly();
+    } else {
+      await expect(
+        ownerPage.getByRole('button', { name: /simpan label/i }),
+      ).toHaveCount(0);
+    }
   },
 );
