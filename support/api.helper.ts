@@ -48,7 +48,7 @@ export class ApiHelper {
     payload: { rating: number; tags?: string[]; comment?: string },
   ) {
     return this.request.post(
-      `${env.tenantBaseUrl}/api/v1/public/orders/${encodeURIComponent(orderToken)}/review`,
+      `${env.publicBaseUrl}/api/v1/public/orders/${encodeURIComponent(orderToken)}/review`,
       { data: payload },
     );
   }

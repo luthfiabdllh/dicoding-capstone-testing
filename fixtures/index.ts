@@ -8,6 +8,7 @@ import { ApiHelper } from '../support/api.helper';
 import { credentialsForRole, env, StaffRole } from '../support/env';
 
 const AUTH_DIR = path.resolve(__dirname, '../.auth');
+const readyRoles = new Set<string>();
 
 export interface ScenarioState {
   tableToken?: string;
@@ -35,7 +36,7 @@ async function createRoleContext(
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   const statePath = path.join(AUTH_DIR, `${role}.json`);
 
-  if (fs.existsSync(statePath)) {
+  if (readyRoles.has(role) && fs.existsSync(statePath)) {
     return browser.newContext({ storageState: statePath });
   }
 
@@ -56,6 +57,7 @@ async function createRoleContext(
   }
 
   await context.storageState({ path: statePath });
+  readyRoles.add(role);
   await page.close();
   return context;
 }

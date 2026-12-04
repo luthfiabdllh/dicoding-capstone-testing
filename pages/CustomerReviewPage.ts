@@ -6,9 +6,9 @@ export class CustomerReviewPage {
 
   async goto(orderToken: string) {
     await this.page.goto(
-      `${env.tenantBaseUrl}/orders/${encodeURIComponent(orderToken)}/review`,
+      `${env.publicBaseUrl}/orders/${encodeURIComponent(orderToken)}/review`,
+      { waitUntil: 'domcontentloaded' },
     );
-    await this.page.waitForLoadState('networkidle');
   }
 
   async switchLanguage(code: 'en' | 'id') {

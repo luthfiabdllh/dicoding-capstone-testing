@@ -5,13 +5,19 @@ export class PlatformAdminPage {
   constructor(readonly page: Page) {}
 
   async gotoLogin() {
-    await this.page.goto(`${env.platformBaseUrl}/platform`);
-    await this.page.waitForLoadState('networkidle');
+    await this.page.goto(`${env.platformBaseUrl}/platform/tenants`, {
+      waitUntil: 'domcontentloaded',
+    });
   }
 
   async login(email: string, password: string) {
     const emailInput = this.page.getByLabel('Email');
-    if (await emailInput.isVisible({ timeout: 2000 }).catch(() => false)) {
+    const nav = this.page.getByRole('navigation', { name: 'Platform Admin' });
+    await Promise.race([
+      emailInput.waitFor({ state: 'visible', timeout: 15_000 }),
+      nav.waitFor({ state: 'visible', timeout: 15_000 }),
+    ]);
+    if (await emailInput.isVisible()) {
       await emailInput.fill(email);
       await this.page.getByLabel('Kata sandi').fill(password);
       await this.page.getByRole('button', { name: /^masuk$/i }).click();
@@ -20,8 +26,9 @@ export class PlatformAdminPage {
 
   async expectLoggedIn() {
     await expect(
-      this.page.getByText(/platform console|tenants/i).first(),
+      this.page.getByRole('navigation', { name: 'Platform Admin' }),
     ).toBeVisible({ timeout: env.defaultTimeout });
+    await expect(this.page.locator('main')).toBeVisible({ timeout: 15_000 });
   }
 
   async gotoTenants() {

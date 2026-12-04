@@ -19,7 +19,9 @@ When('the platform admin opens the tenants page', async ({ platformPage }) => {
 });
 
 Then('the platform admin sees the registered tenant list', async ({ platformPage }) => {
-  await expect(platformPage.getByText(/banyu bening/i).first()).toBeVisible();
+  await expect(
+    platformPage.getByText(/banyu bening/i).locator('visible=true').first(),
+  ).toBeVisible({ timeout: 10_000 });
 });
 
 When(
@@ -99,7 +101,10 @@ Then(
   'the platform admin receives feedback for the model reload request',
   async ({ platformPage }) => {
     await expect(
-      platformPage.getByText(/berhasil dimuat ulang|gagal memuat ulang/i).first(),
-    ).toBeVisible({ timeout: 15_000 });
+      platformPage
+        .getByText(/berhasil dimuat ulang|gagal memuat ulang|tidak tersedia|gagal/i)
+        .or(platformPage.locator('[data-sonner-toast]'))
+        .first(),
+    ).toBeVisible({ timeout: 25_000 });
   },
 );

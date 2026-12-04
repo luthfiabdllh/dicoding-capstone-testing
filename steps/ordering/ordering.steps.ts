@@ -7,11 +7,22 @@ import { env } from '../../support/env';
 
 const { Given, When, Then } = createBdd(test);
 
-async function resolveTableToken(adminPage: import('@playwright/test').Page): Promise<string> {
-  if (env.seededTableToken) return env.seededTableToken;
+let tableTokenCursor = 0;
 
-  await adminPage.goto(`${env.tenantBaseUrl}/settings/tables`);
-  await adminPage.waitForLoadState('networkidle');
+async function resolveTableToken(adminPage: import('@playwright/test').Page): Promise<string> {
+  if (env.seededTableToken) {
+    const tokens = env.seededTableToken
+      .split(',')
+      .map((t) => t.trim())
+      .filter(Boolean);
+    const chosen = tokens[tableTokenCursor % tokens.length];
+    tableTokenCursor += 1;
+    return chosen;
+  }
+
+  await adminPage.goto(`${env.tenantBaseUrl}/settings/tables`, {
+    waitUntil: 'domcontentloaded',
+  });
   const menuLink = adminPage.locator('a[href*="/menu/"]').first();
   if (await menuLink.isVisible({ timeout: 5000 }).catch(() => false)) {
     const href = await menuLink.getAttribute('href');
@@ -64,7 +75,7 @@ When(
   async ({ page, scenarioState }, method: string) => {
     const menu = new CustomerMenuPage(page);
     scenarioState.orderToken = await menu.checkout({
-      customerPhone: '+6281234567890',
+      customerPhone: `+62812${Date.now().toString().slice(-8)}`,
       customerName: 'Pelanggan E2E',
       method: method === 'qris' ? 'qris' : 'cash',
     });
@@ -86,6 +97,10 @@ Then('the customer sees co-purchase menu recommendations', async ({ page }) => {
 
 Then('the customer sees a table not found error state', async ({ page }) => {
   await expect(
-    page.getByText(/meja tidak ditemukan|tidak berlaku|gagal memuat/i).first(),
-  ).toBeVisible();
+    page
+      .getByText(
+        /qr meja tidak dapat digunakan|meja tidak ditemukan|tidak berlaku|gagal memuat/i,
+      )
+      .first(),
+  ).toBeVisible({ timeout: 10_000 });
 });

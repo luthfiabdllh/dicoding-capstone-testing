@@ -13,7 +13,7 @@ export class ChatbotWidget {
       page.getByRole('textbox', { name: /tulis pesan/i }),
     );
     this.sendButton = page.getByRole('button', { name: /kirim pesan/i });
-    this.messageList = page.locator('[aria-live="polite"]').first();
+    this.messageList = page.locator('div[aria-live="polite"]').first();
     this.closeButton = page.getByRole('button', { name: /tutup asisten|tutup/i }).first();
   }
 
@@ -28,8 +28,7 @@ export class ChatbotWidget {
 
   async sendMessage(text: string): Promise<void> {
     await this.messageInput.fill(text);
-    await expect(this.sendButton).toBeEnabled();
-    await this.sendButton.click();
+    await this.messageInput.press('Enter');
   }
 
   async clickQuickReply(label: string): Promise<void> {

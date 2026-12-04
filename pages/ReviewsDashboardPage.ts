@@ -16,15 +16,9 @@ export class ReviewsDashboardPage {
   }
 
   async waitForReviewWithComment(comment: string) {
-    await expect
-      .poll(
-        async () => {
-          await this.page.reload();
-          return this.page.getByText(comment).first().isVisible();
-        },
-        { timeout: 15_000, intervals: [1500, 2000, 3000] },
-      )
-      .toBeTruthy();
+    await expect(this.page.getByText(comment).first()).toBeVisible({
+      timeout: 15_000,
+    });
   }
 
   async openReviewAndFixLabel(
@@ -32,11 +26,12 @@ export class ReviewsDashboardPage {
     targetLabel: 'Positif' | 'Netral' | 'Negatif',
   ) {
     await this.page.getByText(comment).first().click();
-    await this.page.getByRole('button', { name: targetLabel }).last().click();
-    await this.page.getByRole('button', { name: /simpan label/i }).click();
+    const editor = this.page.locator('aside').last();
+    await editor.locator('button', { hasText: targetLabel }).first().click();
+    await editor.locator('button', { hasText: /simpan label/i }).first().click();
     await expect(
       this.page.getByText(/label manual berhasil disimpan|manual/i).first(),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 10_000 });
   }
 
   async expectOwnerReadOnly() {

@@ -14,10 +14,11 @@ Given(
     await menu.expectCatalogLoaded();
     await menu.addFirstAvailableItem();
     scenarioState.orderToken = await menu.checkout({
-      customerPhone: '+6281234567891',
+      customerPhone: `+62813${Date.now().toString().slice(-8)}`,
       customerName: 'Tamu Kasir E2E',
       method: method === 'qris' ? 'qris' : 'cash',
     });
+    scenarioState.invoiceNumber = await new OrderTrackingPage(page).getInvoiceNumber();
   },
 );
 
@@ -32,11 +33,11 @@ When(
 
 When(
   'the cashier confirms cash payment for the latest pending order',
-  async ({ cashierPage }) => {
+  async ({ cashierPage, scenarioState }) => {
     const pos = new CashierPosPage(cashierPage);
     await pos.goto();
     await pos.ensureShiftOpen();
-    await pos.confirmCashForLatestOrder();
+    await pos.confirmCashForLatestOrder(scenarioState.invoiceNumber);
   },
 );
 

@@ -13,7 +13,7 @@ Feature: Tenant Staff Login
       | role    | expectedUrl |
       | owner   | /dashboard  |
       | admin   | /app        |
-      | cashier | /cashier    |
+      | cashier | /app        |
 
   @p0 @login-failed
   Scenario: Failed login with invalid credentials

@@ -9,16 +9,18 @@ const { Given, When, Then } = createBdd(test);
 Given(
   'a logged-in cashier navigates to {string}',
   async ({ cashierPage }, path: string) => {
-    await cashierPage.goto(`${env.tenantBaseUrl}${path}`);
-    await cashierPage.waitForLoadState('networkidle');
+    await cashierPage.goto(`${env.tenantBaseUrl}${path}`, {
+      waitUntil: 'domcontentloaded',
+    });
   },
 );
 
 When(
   'the cashier navigates to {string}',
   async ({ cashierPage }, path: string) => {
-    await cashierPage.goto(`${env.tenantBaseUrl}${path}`);
-    await cashierPage.waitForLoadState('networkidle');
+    await cashierPage.goto(`${env.tenantBaseUrl}${path}`, {
+      waitUntil: 'domcontentloaded',
+    });
   },
 );
 

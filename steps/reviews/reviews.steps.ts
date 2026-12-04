@@ -17,17 +17,18 @@ Given(
     await menu.expectCatalogLoaded();
     await menu.addFirstAvailableItem();
     scenarioState.orderToken = await menu.checkout({
-      customerPhone: '+6281234567892',
+      customerPhone: `+62814${Date.now().toString().slice(-8)}`,
       customerName: 'Tamu Review E2E',
       method: 'cash',
     });
+    const tracking = new OrderTrackingPage(page);
+    scenarioState.invoiceNumber = await tracking.getInvoiceNumber();
 
     const pos = new CashierPosPage(cashierPage);
     await pos.goto();
     await pos.ensureShiftOpen();
-    await pos.confirmCashForLatestOrder();
+    await pos.confirmCashForLatestOrder(scenarioState.invoiceNumber);
 
-    const tracking = new OrderTrackingPage(page);
     await tracking.goto(scenarioState.orderToken);
   },
 );
@@ -40,15 +41,16 @@ Given(
     await menu.expectCatalogLoaded();
     await menu.addFirstAvailableItem();
     scenarioState.orderToken = await menu.checkout({
-      customerPhone: '+6281234567893',
+      customerPhone: `+62815${Date.now().toString().slice(-8)}`,
       customerName: 'Tamu Sentimen E2E',
       method: 'cash',
     });
+    scenarioState.invoiceNumber = await new OrderTrackingPage(page).getInvoiceNumber();
 
     const pos = new CashierPosPage(cashierPage);
     await pos.goto();
     await pos.ensureShiftOpen();
-    await pos.confirmCashForLatestOrder();
+    await pos.confirmCashForLatestOrder(scenarioState.invoiceNumber);
 
     const reviewPage = new CustomerReviewPage(page);
     await reviewPage.goto(scenarioState.orderToken);
