@@ -70,6 +70,6 @@ Feature: Inventory, Recipes, Purchases, Restock, and Stock Opname
     Then the recipe editor page loads with save controls
 
   @p2 @redirect
-  Scenario: Navigating to /inventory root redirects to /inventory/warehouse
+  Scenario: Navigating to /inventory root redirects to /inventory/purchases
     When the logged-in admin navigates to tenant path "/inventory"
-    Then the browser redirects to tenant path "/inventory/warehouse"
+    Then the browser redirects to tenant path "/inventory/purchases"

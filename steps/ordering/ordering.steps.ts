@@ -560,14 +560,23 @@ When(
     const tableCode = tableInfo.data?.code ?? tableInfo.data?.tableCode;
     if (tableCode) {
       const queueRes = await cashierPage.request.get(
-        `${env.tenantBaseUrl}/api/v1/orders?queue=pending_payment&limit=50`,
+        `${env.tenantBaseUrl}/api/v1/orders?limit=50`,
       );
       if (queueRes.ok()) {
         const queueBody = (await queueRes.json()) as {
-          data?: Array<{ id: string; tableCode?: string }>;
+          data?:
+            | Array<{ id: string; tableCode?: string; status?: string }>
+            | { items?: Array<{ id: string; tableCode?: string; status?: string }> };
         };
-        const existingForTable = (queueBody.data ?? [])
-          .filter((o) => o.tableCode === tableCode)
+        const list = Array.isArray(queueBody.data)
+          ? queueBody.data
+          : (queueBody.data?.items ?? []);
+        const existingForTable = list
+          .filter(
+            (o) =>
+              o.tableCode === tableCode &&
+              (!o.status || o.status === 'pending_payment'),
+          )
           .map((o) => o.id);
         await voidOrdersCleanup(cashierPage, existingForTable);
       }

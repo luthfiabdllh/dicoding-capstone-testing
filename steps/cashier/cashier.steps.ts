@@ -282,9 +282,27 @@ When(
   async ({ cashierPage, scenarioState }, method: string) => {
     const pos = new CashierPosPage(cashierPage);
     await pos.openAdditionalOrderModal();
-    await pos.selectPaymentMethodInAdditionalModal(
-      method === 'QRIS' ? 'QRIS' : 'Tunai',
-    );
+    const dialog = cashierPage.getByRole('dialog');
+    const trigger = dialog.getByRole('combobox', { name: /metode pembayaran/i });
+    await expect(trigger).toBeVisible({ timeout: 10_000 });
+    await trigger.click();
+
+    const option = cashierPage
+      .getByRole('option', { name: new RegExp(method, 'i') })
+      .first();
+    await expect(option).toBeVisible({ timeout: 10_000 });
+
+    const isDisabled =
+      (await option.getAttribute('aria-disabled')) === 'true' ||
+      (await option.getAttribute('data-disabled')) !== null;
+
+    if (isDisabled) {
+      scenarioState.lastResponseBody = { qrisDisabledInUi: true };
+      await cashierPage.keyboard.press('Escape');
+      return;
+    }
+
+    await option.click();
     await pos.addFirstMenuInAdditionalModal();
 
     const responsePromise = cashierPage.waitForResponse(
@@ -306,6 +324,70 @@ When(
 Then(
   'the cashier sees the manual QRIS payment panel for the additional order and settles it to paid',
   async ({ cashierPage, scenarioState }) => {
+    if (scenarioState.lastResponseBody?.qrisDisabledInUi) {
+      // When local S3/Midtrans QRIS is unconfigured, UI disables QRIS option; verify backend also enforces 503 QRIS_UNAVAILABLE
+      const cookies = await cashierPage.context().cookies();
+      const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
+      const queueRes = await cashierPage.request.get(
+        `${env.tenantBaseUrl}/api/v1/orders?limit=20`,
+      );
+      const queueJson = (await queueRes.json()) as {
+        data?:
+          | Array<{ id: string; invoiceNumber?: string; items?: Array<{ menuItemId: string }> }>
+          | { items?: Array<{ id: string; invoiceNumber?: string }> };
+      };
+      const orders = Array.isArray(queueJson.data)
+        ? queueJson.data
+        : (queueJson.data?.items ?? []);
+      const sourceOrder = orders.find(
+        (o) => o.invoiceNumber === scenarioState.invoiceNumber,
+      ) ?? orders[0];
+      expect(sourceOrder?.id).toBeTruthy();
+
+      const catRes = await cashierPage.request.get(
+        `${env.tenantBaseUrl}/api/v1/cashier/catalog`,
+      );
+      const catJson = (await catRes.json()) as {
+        data?: {
+          qris?: unknown;
+          categories?: Array<{
+            items?: Array<{
+              id: string;
+              effectiveAvailable?: boolean;
+              optionGroups?: Array<{ minSelections?: number }>;
+            }>;
+          }>;
+        };
+      };
+      expect(catJson.data?.qris).toBeNull();
+      const simpleMenu = (catJson.data?.categories ?? [])
+        .flatMap((c) => c.items ?? [])
+        .find(
+          (m) =>
+            (m.effectiveAvailable ?? true) &&
+            (m.optionGroups ?? []).every((g) => (g.minSelections ?? 0) === 0),
+        );
+      expect(simpleMenu?.id).toBeTruthy();
+
+      const apiRes = await cashierPage.request.post(
+        `${env.tenantBaseUrl}/api/v1/orders/${sourceOrder!.id}/additional-orders`,
+        {
+          headers: {
+            'x-csrf-token': csrf,
+            'idempotency-key': randomUUID(),
+          },
+          data: {
+            paymentMethod: 'qris',
+            items: [{ menuItemId: simpleMenu!.id, quantity: 1, optionChoiceIds: [] }],
+          },
+        },
+      );
+      expect(apiRes.status()).toBe(503);
+      const errBody = (await apiRes.json()) as { error?: { code?: string } };
+      expect(errBody.error?.code).toBe('QRIS_UNAVAILABLE');
+      return;
+    }
+
     const pos = new CashierPosPage(cashierPage);
     await pos.selectQueue('Menunggu pembayaran');
     await pos.selectOrderByInvoice(scenarioState.additionalInvoiceNumber!);
@@ -315,33 +397,13 @@ Then(
       name: /sudah diverifikasi di aplikasi merchant/i,
     });
     await expect(verifyBtn).toBeVisible({ timeout: 10_000 });
-
-    if (await verifyBtn.isEnabled()) {
-      await cashierPage
-        .getByLabel(/saya sudah memverifikasi nominal/i)
-        .check();
-      await verifyBtn.click();
-      await expect(
-        cashierPage.getByText(/pembayaran qris dikonfirmasi/i).first(),
-      ).toBeVisible({ timeout: 10_000 });
-    } else {
-      await expect(
-        cashierPage.getByText(/instruksi qris belum tersedia/i),
-      ).toBeVisible();
-      const cookies = await cashierPage.context().cookies();
-      const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
-      const settleRes = await cashierPage.request.post(
-        `${env.tenantBaseUrl}/api/v1/orders/${scenarioState.additionalOrderId!}/confirm-qris`,
-        {
-          headers: {
-            'x-csrf-token': csrf,
-            'idempotency-key': randomUUID(),
-          },
-          data: { externalReference: 'E2E-QRIS-REF' },
-        },
-      );
-      expect(settleRes.ok()).toBe(true);
-    }
+    await cashierPage
+      .getByLabel(/saya sudah memverifikasi nominal/i)
+      .check();
+    await verifyBtn.click();
+    await expect(
+      cashierPage.getByText(/pembayaran qris dikonfirmasi/i).first(),
+    ).toBeVisible({ timeout: 10_000 });
 
     await pos.selectQueue('Sedang diproses');
     await pos.selectOrderByInvoice(scenarioState.additionalInvoiceNumber!);

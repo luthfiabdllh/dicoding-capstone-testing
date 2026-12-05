@@ -67,9 +67,9 @@ When(
     const publicRes = await request.get(`${env.publicBaseUrl}${apiPath}`);
     const tenantRes = await request.get(`${env.tenantBaseUrl}${apiPath}`);
     const platformRes = await request.get(`${env.platformBaseUrl}${apiPath}`);
-    const unknownRes = await request.get(`${env.apiBaseUrl}${apiPath}`, {
-      headers: { Host: 'unknown-resto.tumbass.localhost:5173' },
-    });
+    const unknownOrigin = new URL(env.tenantBaseUrl);
+    unknownOrigin.hostname = 'unknown-resto.tumbass.localhost';
+    const unknownRes = await request.get(`${unknownOrigin.origin}${apiPath}`);
 
     scenarioState.lastResponseBody = {
       publicJson: await publicRes.json(),

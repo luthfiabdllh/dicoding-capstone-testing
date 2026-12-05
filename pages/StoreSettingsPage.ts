@@ -92,8 +92,7 @@ export class StoreSettingsPage {
 
   async openFirstExistingProductEditor(): Promise<void> {
     const editLink = this.page
-      .locator('main a[href*="/settings/products/"]')
-      .filter({ hasNotText: /\+\s*produk/i })
+      .locator('main a[href*="/settings/products/"]:not([href$="/new"])')
       .first();
     await expect(editLink).toBeVisible({ timeout: 15_000 });
     await editLink.click();
