@@ -1,9 +1,11 @@
+import { expect } from '@playwright/test';
 import { createBdd } from 'playwright-bdd';
 import { test } from '../../fixtures';
 import {
   StoreSettingsPage,
   StoreSettingsSection,
 } from '../../pages/StoreSettingsPage';
+import { env } from '../../support/env';
 
 const { When, Then } = createBdd(test);
 
@@ -20,5 +22,125 @@ Then(
   async ({ ownerPage }, section: string) => {
     const settings = new StoreSettingsPage(ownerPage);
     await settings.expectSectionLoaded(section as StoreSettingsSection);
+  },
+);
+
+When('the owner submits tax rate {string}', async ({ ownerPage }, rate: string) => {
+  const settings = new StoreSettingsPage(ownerPage);
+  await settings.submitTaxRate(rate);
+});
+
+Then(
+  'the owner sees store settings validation message {string}',
+  async ({ ownerPage }, message: string) => {
+    const settings = new StoreSettingsPage(ownerPage);
+    await settings.expectValidationMessage(message);
+  },
+);
+
+When(
+  'the logged-in admin opens the store settings {string} section',
+  async ({ adminPage }, section: string) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.gotoSection(section as StoreSettingsSection);
+  },
+);
+
+Then(
+  'the admin sees the store settings {string} section loaded without errors',
+  async ({ adminPage }, section: string) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.expectSectionLoaded(section as StoreSettingsSection);
+  },
+);
+
+When(
+  'the admin searches store products for {string}',
+  async ({ adminPage }, query: string) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.searchProducts(query);
+  },
+);
+
+When(
+  'the admin opens the new category modal and submits empty form',
+  async ({ adminPage }) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.openNewCategoryModalAndSubmitEmpty();
+  },
+);
+
+When('the admin opens the new product editor page', async ({ adminPage }) => {
+  const settings = new StoreSettingsPage(adminPage);
+  await settings.openNewProductEditor();
+});
+
+Then(
+  'the admin sees the new product editor loaded without errors',
+  async ({ adminPage }) => {
+    await expect(adminPage).toHaveURL(/\/settings\/products\/new/, { timeout: 10_000 });
+    await expect(adminPage.getByText(/terjadi kesalahan tak terduga/i)).toHaveCount(0);
+  },
+);
+
+When(
+  'the admin searches store tables for {string}',
+  async ({ adminPage }, query: string) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.searchTables(query);
+  },
+);
+
+When(
+  'the admin opens the new table modal and submits empty form',
+  async ({ adminPage }) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.openNewTableModalAndSubmitEmpty();
+  },
+);
+
+Then(
+  'the admin sees store settings validation message {string}',
+  async ({ adminPage }, message: string) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.expectValidationMessage(message);
+  },
+);
+
+When(
+  'an unauthenticated client sends GET {string} to the settings API',
+  async ({ request, scenarioState }, apiPath: string) => {
+    const res = await request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in cashier sends GET {string} to the settings API',
+  async ({ cashierPage, scenarioState }, apiPath: string) => {
+    const res = await cashierPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends GET {string} to the settings API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const res = await ownerPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+Then(
+  'the settings API rejects the request with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);
+
+Then(
+  'the settings API responds with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
   },
 );
