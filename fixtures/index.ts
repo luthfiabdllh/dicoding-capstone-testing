@@ -43,7 +43,17 @@ async function createRoleContext(
   const statePath = path.join(AUTH_DIR, `${role}.json`);
 
   if (readyRoles.has(role) && fs.existsSync(statePath)) {
-    return browser.newContext({ storageState: statePath });
+    const cachedContext = await browser.newContext({ storageState: statePath });
+    const meUrl =
+      role === 'platform'
+        ? `${env.platformBaseUrl}/api/v1/platform/me`
+        : `${env.tenantBaseUrl}/api/v1/auth/me`;
+    const check = await cachedContext.request.get(meUrl).catch(() => null);
+    if (check && check.ok()) {
+      return cachedContext;
+    }
+    await cachedContext.close();
+    readyRoles.delete(role);
   }
 
   const context = await browser.newContext();

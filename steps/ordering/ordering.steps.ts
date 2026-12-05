@@ -36,8 +36,44 @@ async function resolveTableToken(adminPage: import('@playwright/test').Page): Pr
 
 Given(
   'an active table QR token is available',
-  async ({ adminPage, scenarioState }) => {
-    scenarioState.tableToken = await resolveTableToken(adminPage);
+  async ({ adminPage, cashierPage, request, scenarioState }) => {
+    const token = await resolveTableToken(adminPage);
+    scenarioState.tableToken = token;
+
+    const tableRes = await request
+      .get(`${env.publicBaseUrl}/api/v1/public/tables/${encodeURIComponent(token)}`)
+      .catch(() => null);
+    if (!tableRes || !tableRes.ok()) return;
+
+    const tableInfo = (await tableRes.json()) as {
+      data?: { code?: string; tableCode?: string };
+    };
+    const tableCode = tableInfo.data?.code ?? tableInfo.data?.tableCode;
+    if (!tableCode) return;
+
+    const queueRes = await cashierPage.request
+      .get(`${env.tenantBaseUrl}/api/v1/orders?limit=50`)
+      .catch(() => null);
+    if (!queueRes || !queueRes.ok()) return;
+
+    const queueBody = (await queueRes.json()) as {
+      data?:
+        | Array<{ id: string; tableCode?: string; status?: string }>
+        | { items?: Array<{ id: string; tableCode?: string; status?: string }> };
+    };
+    const list = Array.isArray(queueBody.data)
+      ? queueBody.data
+      : (queueBody.data?.items ?? []);
+    const stalePendingIds = list
+      .filter(
+        (o) =>
+          o.tableCode === tableCode &&
+          (!o.status || o.status === 'pending_payment'),
+      )
+      .map((o) => o.id);
+    if (stalePendingIds.length > 0) {
+      await voidOrdersCleanup(cashierPage, stalePendingIds);
+    }
   },
 );
 
