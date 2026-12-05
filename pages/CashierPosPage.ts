@@ -179,10 +179,27 @@ export class CashierPosPage {
   async addFirstMenuInAdditionalModal() {
     const dialog = this.page.getByRole('dialog');
     const addItemBtn = dialog
-      .getByRole('button', { name: /tambah|\+/i })
+      .locator('button:not([disabled])')
+      .filter({ hasText: /tambah|\+|Rp\s/i })
       .first();
     await expect(addItemBtn).toBeVisible({ timeout: 10_000 });
     await addItemBtn.click();
+  }
+
+  async selectPaymentMethodInAdditionalModal(method: 'Tunai' | 'QRIS') {
+    const dialog = this.page.getByRole('dialog');
+    const trigger = dialog.getByRole('combobox', { name: /metode pembayaran/i });
+    await expect(trigger).toBeVisible({ timeout: 10_000 });
+    await trigger.click();
+    const option = this.page.getByRole('option', { name: new RegExp(method, 'i') }).first();
+    await expect(option).toBeVisible({ timeout: 10_000 });
+    await option.click();
+  }
+
+  async expectManualQrisPanelVisible() {
+    await expect(
+      this.page.getByRole('heading', { name: /pembayaran qris di kasir/i }),
+    ).toBeVisible({ timeout: 15_000 });
   }
 
   async expectPrintReceiptHidden() {

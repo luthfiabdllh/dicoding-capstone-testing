@@ -83,4 +83,25 @@ export class StoreSettingsPage {
     await expect(this.page).toHaveURL(/\/settings\/products\/new/, { timeout: 15_000 });
     await expect(this.page.locator('main')).toBeVisible({ timeout: 15_000 });
   }
+
+  async submitEmptyProductEditor(): Promise<void> {
+    const saveBtn = this.page.getByRole('button', { name: /simpan produk/i });
+    await expect(saveBtn).toBeVisible({ timeout: 15_000 });
+    await saveBtn.click();
+  }
+
+  async openFirstExistingProductEditor(): Promise<void> {
+    const editLink = this.page
+      .locator('main a[href*="/settings/products/"]')
+      .filter({ hasNotText: /\+\s*produk/i })
+      .first();
+    await expect(editLink).toBeVisible({ timeout: 15_000 });
+    await editLink.click();
+    await expect(this.page).toHaveURL(/\/settings\/products\/(?!new)[^/?#]+/, {
+      timeout: 15_000,
+    });
+    await expect(
+      this.page.getByRole('heading', { name: /^edit\s/i }),
+    ).toBeVisible({ timeout: 15_000 });
+  }
 }

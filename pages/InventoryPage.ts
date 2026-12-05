@@ -98,4 +98,40 @@ export class InventoryPage {
       this.page.getByRole('button', { name: /simpan resep/i }),
     ).toBeVisible({ timeout: 15_000 });
   }
+
+  async createPurchaseDraftForIngredient(
+    ingredientName: string,
+    quantity: string,
+    totalCost: string,
+  ): Promise<void> {
+    await this.gotoSection('purchases/new');
+    const combobox = this.page.getByRole('combobox', { name: /^bahan$/i }).first();
+    await expect(combobox).toBeVisible({ timeout: 15_000 });
+    await combobox.click();
+    const option = this.page
+      .getByRole('option', { name: new RegExp(ingredientName, 'i') })
+      .first();
+    await expect(option).toBeVisible({ timeout: 10_000 });
+    await option.click();
+
+    const qtyInput = this.page.getByLabel(/^jumlah/i).first();
+    await qtyInput.fill(quantity);
+
+    const costInput = this.page.getByLabel(/total biaya/i).first();
+    await costInput.fill(totalCost);
+
+    await this.submitPurchaseDraft();
+    await expect(this.page).toHaveURL(/\/inventory\/purchases\/[0-9a-f-]+/i, {
+      timeout: 15_000,
+    });
+  }
+
+  async receiveCurrentPurchase(): Promise<void> {
+    const receiveBtn = this.page.getByRole('button', { name: /terima stok/i });
+    await expect(receiveBtn).toBeVisible({ timeout: 15_000 });
+    await receiveBtn.click();
+    await expect(
+      this.page.getByText(/pembelian diterima|diterima/i).first(),
+    ).toBeVisible({ timeout: 15_000 });
+  }
 }

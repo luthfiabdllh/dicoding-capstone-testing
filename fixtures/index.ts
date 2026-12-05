@@ -13,9 +13,14 @@ const readyRoles = new Set<string>();
 export interface ScenarioState {
   tableToken?: string;
   orderToken?: string;
+  orderId?: string;
   invoiceNumber?: string;
+  additionalOrderId?: string;
+  additionalInvoiceNumber?: string;
+  createdIngredientName?: string;
   lastReviewComment?: string;
   lastResponseStatus?: number;
+  lastResponseHeaders?: Record<string, string>;
   lastResponseBody?: Record<string, unknown>;
   initialPaidOrderCount?: number;
 }
