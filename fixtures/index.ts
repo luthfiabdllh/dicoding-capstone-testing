@@ -17,6 +17,7 @@ export interface ScenarioState {
   lastReviewComment?: string;
   lastResponseStatus?: number;
   lastResponseBody?: Record<string, unknown>;
+  initialPaidOrderCount?: number;
 }
 
 export type AppFixtures = {
