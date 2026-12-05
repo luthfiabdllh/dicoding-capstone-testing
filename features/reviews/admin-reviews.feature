@@ -11,8 +11,18 @@ Feature: Admin Review Moderation, AI Sentiment Scoring, and Manual Relabel
     Then the review displays the manual sentiment override indicator
 
   @p1
-  Scenario: Admin can filter reviews by sentiment and trigger CSV dataset export
+  Scenario: Admin switches across all sentiment filters and triggers CSV dataset export
     When an admin opens the reviews dashboard
     And the admin filters reviews by "Negatif"
+    And the admin filters reviews by "Perlu dicek"
+    And the admin filters reviews by "Positif"
+    And the admin filters reviews by "Netral"
+    And the admin filters reviews by "Semua"
     And the admin clicks the export dataset CSV button
     Then the reviews dashboard remains responsive without errors
+
+  @p1 @rbac
+  Scenario: Owner can inspect reviews in read-only mode without manual relabel actions
+    When the logged-in owner opens the reviews dashboard
+    And the owner opens the first review item
+    Then the owner sees read-only review controls without save label button

@@ -1,18 +1,29 @@
 import { Page, expect } from '@playwright/test';
 import { env } from '../support/env';
 
+export type ReviewFilterLabel =
+  | 'Semua'
+  | 'Negatif'
+  | 'Perlu dicek'
+  | 'Positif'
+  | 'Netral';
+
 export class ReviewsDashboardPage {
   constructor(readonly page: Page) {}
 
   async goto() {
-    await this.page.goto(`${env.tenantBaseUrl}/reviews`);
+    await this.page.goto(`${env.tenantBaseUrl}/reviews`, {
+      waitUntil: 'domcontentloaded',
+    });
     await expect(
       this.page.getByRole('heading', { name: /ulasan pelanggan/i }),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
   }
 
-  async filterBy(label: 'Semua' | 'Negatif' | 'Perlu dicek' | 'Positif' | 'Netral') {
-    await this.page.getByRole('button', { name: label, exact: true }).click();
+  async filterBy(label: ReviewFilterLabel) {
+    const button = this.page.getByRole('button', { name: label, exact: true });
+    await expect(button).toBeVisible({ timeout: 10_000 });
+    await button.click();
   }
 
   async waitForReviewWithComment(comment: string) {
@@ -34,10 +45,24 @@ export class ReviewsDashboardPage {
     ).toBeVisible({ timeout: 10_000 });
   }
 
+  async openFirstReviewItem() {
+    const reviewItem = this.page
+      .locator('main button')
+      .filter({ hasText: /★|bintang|menunggu ai|positif|netral|negatif|tanpa komentar/i })
+      .first();
+    await expect(reviewItem).toBeVisible({ timeout: 15_000 });
+    await reviewItem.click();
+  }
+
   async expectOwnerReadOnly() {
     await expect(
-      this.page.getByText(/hanya admin yang dapat mengubah label manual|mode baca saja/i).first(),
-    ).toBeVisible();
+      this.page
+        .getByText(/hanya admin yang dapat mengubah label manual|mode baca saja/i)
+        .first(),
+    ).toBeVisible({ timeout: 10_000 });
+    await expect(
+      this.page.getByRole('button', { name: /simpan label/i }),
+    ).toHaveCount(0);
   }
 
   async clickExportCsv() {

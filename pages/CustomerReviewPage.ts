@@ -19,6 +19,7 @@ export class CustomerReviewPage {
 
   async selectRating(star: number) {
     const radios = this.page.getByRole('radio');
+    await expect(radios.nth(star - 1)).toBeVisible({ timeout: 15_000 });
     await radios.nth(star - 1).click();
   }
 
@@ -41,7 +42,7 @@ export class CustomerReviewPage {
   async expectThanksVisible() {
     await expect(
       this.page.getByText(/terima kasih atas ulasanmu|thanks for telling us/i),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
   }
 
   async expectAlreadyReviewedVisible() {
@@ -49,6 +50,21 @@ export class CustomerReviewPage {
       this.page.getByText(
         /pesanan ini sudah pernah kamu ulas|you've already reviewed this order/i,
       ),
-    ).toBeVisible();
+    ).toBeVisible({ timeout: 15_000 });
+  }
+
+  async expectUnpaidOrderGuardVisible() {
+    await expect(this.page.getByText(/pesanan belum dibayar/i)).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(
+      this.page.getByRole('button', { name: /kirim ulasan|send review/i }),
+    ).toHaveCount(0);
+  }
+
+  async expectOrderNotFoundVisible() {
+    await expect(this.page.getByText(/pesanan tidak ditemukan/i)).toBeVisible({
+      timeout: 15_000,
+    });
   }
 }

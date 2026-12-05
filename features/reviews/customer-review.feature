@@ -22,3 +22,26 @@ Feature: Customer Order Review Submission and One-Review Guard
     Then the customer sees the review thank-you confirmation screen
     When the customer revisits the order review page
     Then the customer sees the already-reviewed summary screen
+
+  @p1 @review-guard
+  Scenario: Direct review link for an unpaid order blocks submission
+    Given an active table QR token is available
+    And a customer has created a pending "cash" order
+    When the customer revisits the order review page
+    Then the customer sees the unpaid order review guard
+
+  @p1 @review-guard
+  Scenario: Direct review link with an invalid order token shows not-found state
+    When a customer opens the review page with invalid token "invalid-order-token-0000000000000000"
+    Then the customer sees the review order not found screen
+
+  @p1 @review-rating-only
+  Scenario: Customer submits a rating-only review and duplicate API submission returns HTTP 409
+    Given an active table QR token is available
+    And a customer has a paid order ready for review
+    When the customer revisits the order review page
+    And the customer selects review star 4
+    And the customer submits the review
+    Then the customer sees the review thank-you confirmation screen
+    When a duplicate review POST is sent for that order token
+    Then the reviews API rejects the request with HTTP status 409

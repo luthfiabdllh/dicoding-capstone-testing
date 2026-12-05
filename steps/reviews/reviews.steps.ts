@@ -5,7 +5,8 @@ import { CashierPosPage } from '../../pages/CashierPosPage';
 import { CustomerMenuPage } from '../../pages/CustomerMenuPage';
 import { CustomerReviewPage } from '../../pages/CustomerReviewPage';
 import { OrderTrackingPage } from '../../pages/OrderTrackingPage';
-import { ReviewsDashboardPage } from '../../pages/ReviewsDashboardPage';
+import { ReviewFilterLabel, ReviewsDashboardPage } from '../../pages/ReviewsDashboardPage';
+import { env } from '../../support/env';
 
 const { Given, When, Then } = createBdd(test);
 
@@ -177,3 +178,118 @@ Then('the reviews dashboard remains responsive without errors', async ({ adminPa
     adminPage.getByRole('heading', { name: /ulasan pelanggan/i }),
   ).toBeVisible();
 });
+
+When(
+  'a customer opens the review page with invalid token {string}',
+  async ({ page }, token: string) => {
+    const review = new CustomerReviewPage(page);
+    await review.goto(token);
+  },
+);
+
+Then('the customer sees the unpaid order review guard', async ({ page }) => {
+  const review = new CustomerReviewPage(page);
+  await review.expectUnpaidOrderGuardVisible();
+});
+
+Then('the customer sees the review order not found screen', async ({ page }) => {
+  const review = new CustomerReviewPage(page);
+  await review.expectOrderNotFoundVisible();
+});
+
+When('the customer selects review star {int}', async ({ page }, star: number) => {
+  const review = new CustomerReviewPage(page);
+  await review.selectRating(star);
+});
+
+When(
+  'a duplicate review POST is sent for that order token',
+  async ({ request, scenarioState }) => {
+    const res = await request.post(
+      `${env.publicBaseUrl}/api/v1/public/orders/${encodeURIComponent(scenarioState.orderToken!)}/review`,
+      {
+        data: { rating: 5, tags: [] },
+      },
+    );
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When('the logged-in owner opens the reviews dashboard', async ({ ownerPage }) => {
+  const dashboard = new ReviewsDashboardPage(ownerPage);
+  await dashboard.goto();
+});
+
+When('the owner opens the first review item', async ({ ownerPage }) => {
+  const dashboard = new ReviewsDashboardPage(ownerPage);
+  await dashboard.openFirstReviewItem();
+});
+
+Then(
+  'the owner sees read-only review controls without save label button',
+  async ({ ownerPage }) => {
+    const dashboard = new ReviewsDashboardPage(ownerPage);
+    await dashboard.expectOwnerReadOnly();
+  },
+);
+
+When(
+  'an unauthenticated client sends GET {string} to the reviews API',
+  async ({ request, scenarioState }, apiPath: string) => {
+    const res = await request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in cashier sends GET {string} to the reviews API',
+  async ({ cashierPage, scenarioState }, apiPath: string) => {
+    const res = await cashierPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends PATCH {string} with CSRF token',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const cookies = await ownerPage.context().cookies();
+    const csrf = cookies.find((cookie) => cookie.name === 'csrf_token')?.value ?? '';
+    const res = await ownerPage.request.patch(`${env.tenantBaseUrl}${apiPath}`, {
+      headers: { 'x-csrf-token': csrf },
+      data: { sentiment: 'neutral' },
+    });
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends POST {string} with CSRF token',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const cookies = await ownerPage.context().cookies();
+    const csrf = cookies.find((cookie) => cookie.name === 'csrf_token')?.value ?? '';
+    const res = await ownerPage.request.post(`${env.tenantBaseUrl}${apiPath}`, {
+      headers: { 'x-csrf-token': csrf },
+    });
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'a public review POST is sent for token {string} with rating {int}',
+  async ({ request, scenarioState }, token: string, rating: number) => {
+    const res = await request.post(
+      `${env.publicBaseUrl}/api/v1/public/orders/${encodeURIComponent(token)}/review`,
+      {
+        data: { rating, tags: [] },
+      },
+    );
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+Then(
+  'the reviews API rejects the request with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);
