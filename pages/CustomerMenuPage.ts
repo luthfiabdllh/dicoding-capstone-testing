@@ -28,13 +28,27 @@ export class CustomerMenuPage {
     ).toBeVisible({ timeout: 15_000 });
   }
 
+  async selectCategory(categoryName: string) {
+    const btn = this.page
+      .getByRole('button', { name: new RegExp(`^${categoryName}$`, 'i') })
+      .first();
+    await expect(btn).toBeVisible({ timeout: 10_000 });
+    await btn.click();
+    await expect(btn).toHaveAttribute('aria-pressed', 'true');
+  }
+
+  async searchMenu(keyword: string) {
+    const searchbox = this.page.getByRole('searchbox').first();
+    await expect(searchbox).toBeVisible({ timeout: 10_000 });
+    await searchbox.fill(keyword);
+  }
+
   async addFirstAvailableItem() {
     const addBtn = this.page
       .getByRole('button', { name: /tambah|pilih |\+/i })
       .first();
     await addBtn.click();
 
-    // Jika item membuka modal pilihan opsi, klik tombol konfirmasi di dalam modal
     const dialog = this.page.getByRole('dialog');
     if (await dialog.isVisible({ timeout: 1500 }).catch(() => false)) {
       const modalSubmit = dialog
@@ -44,6 +58,53 @@ export class CustomerMenuPage {
         await modalSubmit.click();
       }
     }
+  }
+
+  async openCartIfMobile() {
+    const phoneInput = this.page
+      .locator('input[name="customerPhone"]:visible')
+      .first();
+    if (!(await phoneInput.isVisible({ timeout: 1000 }).catch(() => false))) {
+      const openCartBtn = this.page
+        .getByRole('button', { name: /keranjang|lihat pesanan|\d+\s+item/i })
+        .first();
+      if (await openCartBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
+        await openCartBtn.click();
+      }
+    }
+  }
+
+  async incrementFirstCartItem() {
+    const incBtn = this.page
+      .getByRole('button', { name: /^tambah /i })
+      .locator('visible=true')
+      .first();
+    await expect(incBtn).toBeVisible({ timeout: 10_000 });
+    await incBtn.click();
+  }
+
+  async decrementFirstCartItem() {
+    const decBtn = this.page
+      .getByRole('button', { name: /^kurangi /i })
+      .locator('visible=true')
+      .first();
+    await expect(decBtn).toBeVisible({ timeout: 10_000 });
+    await decBtn.click();
+  }
+
+  async removeFirstCartItem() {
+    const removeBtn = this.page
+      .getByRole('button', { name: /^hapus /i })
+      .locator('visible=true')
+      .first();
+    await expect(removeBtn).toBeVisible({ timeout: 10_000 });
+    await removeBtn.click();
+  }
+
+  async expectCartEmpty() {
+    await expect(
+      this.page.getByText(/keranjang kosong/i).locator('visible=true').first(),
+    ).toBeVisible({ timeout: 10_000 });
   }
 
   async expectRecommendationVisible() {
@@ -63,26 +124,23 @@ export class CustomerMenuPage {
     await expect(rec).toBeVisible({ timeout: 10_000 });
   }
 
-  async checkout(input: {
+  async submitCheckoutForm(input: {
     customerPhone: string;
     customerName?: string;
     method: 'cash' | 'qris';
-  }): Promise<string> {
-    const phoneInput = this.page.locator('input[name="customerPhone"]:visible').first();
-    if (!(await phoneInput.isVisible({ timeout: 1000 }).catch(() => false))) {
-      const openCartBtn = this.page
-        .getByRole('button', { name: /keranjang|lihat pesanan|\d+\s+item/i })
-        .first();
-      if (await openCartBtn.isVisible({ timeout: 5000 }).catch(() => false)) {
-        await openCartBtn.click();
-      }
-    }
+  }) {
+    await this.openCartIfMobile();
 
+    const phoneInput = this.page
+      .locator('input[name="customerPhone"]:visible')
+      .first();
     await expect(phoneInput).toBeVisible({ timeout: 10_000 });
     await phoneInput.fill(input.customerPhone);
 
-    if (input.customerName) {
-      const nameInput = this.page.locator('input[name="customerName"]:visible').first();
+    if (input.customerName !== undefined) {
+      const nameInput = this.page
+        .locator('input[name="customerName"]:visible')
+        .first();
       if (await nameInput.isVisible({ timeout: 1000 }).catch(() => false)) {
         await nameInput.fill(input.customerName);
       }
@@ -99,6 +157,14 @@ export class CustomerMenuPage {
     }
 
     await this.checkoutButton.locator('visible=true').first().click();
+  }
+
+  async checkout(input: {
+    customerPhone: string;
+    customerName?: string;
+    method: 'cash' | 'qris';
+  }): Promise<string> {
+    await this.submitCheckoutForm(input);
     await expect(this.page).toHaveURL(/\/orders\/[^/]+/, {
       timeout: env.defaultTimeout,
     });
