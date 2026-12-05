@@ -33,3 +33,14 @@ Feature: Platform Admin Tenant Management and AI Assistant Usage
     When the platform admin opens the assistant usage page
     And the platform admin opens the first tenant assistant detail page
     Then the platform assistant tenant detail page loads without errors
+
+  @p2 @redirect
+  Scenario Outline: Legacy platform route <legacyPath> redirects to /platform/tenants
+    Given the platform admin is logged into the platform console
+    When the platform admin opens legacy platform path "<legacyPath>"
+    Then the platform browser redirects to "/platform/tenants"
+
+    Examples:
+      | legacyPath          |
+      | /platform/admins    |
+      | /platform/audit-log |

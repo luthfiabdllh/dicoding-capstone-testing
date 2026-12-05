@@ -26,3 +26,10 @@ Feature: Admin Review Moderation, AI Sentiment Scoring, and Manual Relabel
     When the logged-in owner opens the reviews dashboard
     And the owner opens the first review item
     Then the owner sees read-only review controls without save label button
+
+  @p1 @complaints
+  Scenario: Admin and Owner see the chat complaints history section on the reviews page
+    When an admin opens the reviews dashboard
+    Then the admin sees the chat complaints section on the reviews page
+    When the logged-in owner opens the reviews dashboard
+    Then the owner sees the chat complaints section on the reviews page

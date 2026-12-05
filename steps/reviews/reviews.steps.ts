@@ -293,3 +293,21 @@ Then(
     expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
   },
 );
+
+Then(
+  'the admin sees the chat complaints section on the reviews page',
+  async ({ adminPage }) => {
+    await expect(
+      adminPage.getByText(/keluhan dari asisten chat/i).first(),
+    ).toBeVisible({ timeout: 15_000 });
+  },
+);
+
+Then(
+  'the owner sees the chat complaints section on the reviews page',
+  async ({ ownerPage }) => {
+    await expect(
+      ownerPage.getByText(/keluhan dari asisten chat/i).first(),
+    ).toBeVisible({ timeout: 15_000 });
+  },
+);

@@ -164,3 +164,55 @@ Then(
     expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
   },
 );
+
+When(
+  'the admin creates a purchase draft for that ingredient with quantity {string} and cost {string}',
+  async ({ adminPage, scenarioState }, quantity: string, cost: string) => {
+    const ingredientName = String(
+      scenarioState.lastResponseBody?.ingredientName ?? '',
+    );
+    const inventory = new InventoryPage(adminPage);
+    await inventory.createPurchaseDraftForIngredient(ingredientName, quantity, cost);
+  },
+);
+
+When('the admin receives the purchase stock', async ({ adminPage }) => {
+  const inventory = new InventoryPage(adminPage);
+  await inventory.receiveCurrentPurchase();
+});
+
+Then(
+  'the warehouse displays stock quantity {string} for that ingredient',
+  async ({ adminPage, scenarioState }, expectedQty: string) => {
+    const ingredientName = String(
+      scenarioState.lastResponseBody?.ingredientName ?? '',
+    );
+    const inventory = new InventoryPage(adminPage);
+    await inventory.gotoSection('warehouse');
+    await inventory.searchWarehouse(ingredientName);
+    await expect(adminPage.getByText(ingredientName).first()).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(
+      adminPage.getByText(new RegExp(`\\b${expectedQty}\\b`)).first(),
+    ).toBeVisible({ timeout: 15_000 });
+  },
+);
+
+When(
+  'the logged-in admin navigates to tenant path {string}',
+  async ({ adminPage }, path: string) => {
+    await adminPage.goto(`${env.tenantBaseUrl}${path}`, {
+      waitUntil: 'domcontentloaded',
+    });
+  },
+);
+
+Then(
+  'the browser redirects to tenant path {string}',
+  async ({ adminPage }, expectedPath: string) => {
+    await expect(adminPage).toHaveURL(new RegExp(expectedPath), {
+      timeout: 15_000,
+    });
+  },
+);

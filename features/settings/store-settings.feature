@@ -55,3 +55,19 @@ Feature: Store Settings (Restaurant Profile, Info, Tax, Products, QR Tables)
     And the admin opens the new table modal and submits empty form
     Then the admin sees store settings validation message "Kode meja wajib diisi."
     And the admin sees store settings validation message "Nama meja wajib diisi."
+
+  @p1 @settings-products
+  Scenario: New product editor validates required fields and existing product editor loads curation panels
+    When the logged-in admin opens the store settings "products" section
+    And the admin opens the new product editor page
+    And the admin submits the empty product editor form
+    Then the admin sees store settings validation message "Pilih kategori produk."
+    And the admin sees store settings validation message "Nama produk wajib diisi."
+    When the logged-in admin opens the store settings "products" section
+    And the admin opens the first existing product editor page
+    Then the admin sees the existing product editor with image and recommendation panels
+
+  @p2 @redirect
+  Scenario: Navigating to /settings root redirects to /settings/restaurant
+    When the logged-in owner navigates to tenant path "/settings"
+    Then the owner browser redirects to tenant path "/settings/restaurant"

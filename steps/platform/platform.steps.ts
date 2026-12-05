@@ -214,3 +214,21 @@ When(
     }
   },
 );
+
+When(
+  'the platform admin opens legacy platform path {string}',
+  async ({ platformPage }, legacyPath: string) => {
+    await platformPage.goto(`${env.platformBaseUrl}${legacyPath}`, {
+      waitUntil: 'domcontentloaded',
+    });
+  },
+);
+
+Then(
+  'the platform browser redirects to {string}',
+  async ({ platformPage }, expectedPath: string) => {
+    await expect(platformPage).toHaveURL(new RegExp(expectedPath), {
+      timeout: 15_000,
+    });
+  },
+);

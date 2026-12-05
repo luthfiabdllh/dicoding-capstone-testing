@@ -208,3 +208,46 @@ Then(
     expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
   },
 );
+
+When('the admin submits the empty product editor form', async ({ adminPage }) => {
+  const settings = new StoreSettingsPage(adminPage);
+  await settings.submitEmptyProductEditor();
+});
+
+When(
+  'the admin opens the first existing product editor page',
+  async ({ adminPage }) => {
+    const settings = new StoreSettingsPage(adminPage);
+    await settings.openFirstExistingProductEditor();
+  },
+);
+
+Then(
+  'the admin sees the existing product editor with image and recommendation panels',
+  async ({ adminPage }) => {
+    await expect(
+      adminPage.getByRole('heading', { name: /gambar produk/i }),
+    ).toBeVisible({ timeout: 15_000 });
+    await expect(
+      adminPage.getByText(/rekomendasi|pendamping|unggulan/i).first(),
+    ).toBeVisible({ timeout: 15_000 });
+  },
+);
+
+When(
+  'the logged-in owner navigates to tenant path {string}',
+  async ({ ownerPage }, path: string) => {
+    await ownerPage.goto(`${env.tenantBaseUrl}${path}`, {
+      waitUntil: 'domcontentloaded',
+    });
+  },
+);
+
+Then(
+  'the owner browser redirects to tenant path {string}',
+  async ({ ownerPage }, expectedPath: string) => {
+    await expect(ownerPage).toHaveURL(new RegExp(expectedPath), {
+      timeout: 15_000,
+    });
+  },
+);
