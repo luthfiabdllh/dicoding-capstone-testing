@@ -67,7 +67,7 @@ When(
     const publicRes = await request.get(`${env.publicBaseUrl}${apiPath}`);
     const tenantRes = await request.get(`${env.tenantBaseUrl}${apiPath}`);
     const platformRes = await request.get(`${env.platformBaseUrl}${apiPath}`);
-    const unknownRes = await request.get(`${env.backendBaseUrl}${apiPath}`, {
+    const unknownRes = await request.get(`${env.apiBaseUrl}${apiPath}`, {
       headers: { Host: 'unknown-resto.tumbass.localhost:5173' },
     });
 
@@ -102,8 +102,9 @@ Then(
     expect(body.publicJson.data?.surface).toBe(expectedPublic);
     expect(body.publicJson.data?.tenant).toBeNull();
 
+    const expectedSlug = new URL(env.tenantBaseUrl).hostname.split('.')[0];
     expect(body.tenantJson.data?.surface).toBe(expectedTenant);
-    expect(body.tenantJson.data?.tenant?.slug).toBe(env.tenantSlug);
+    expect(body.tenantJson.data?.tenant?.slug).toBe(expectedSlug);
 
     expect(body.platformJson.data?.surface).toBe(expectedPlatform);
     expect(body.platformJson.data?.tenant).toBeNull();
