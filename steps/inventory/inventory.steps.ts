@@ -2,6 +2,7 @@ import { createBdd } from 'playwright-bdd';
 import { expect } from '@playwright/test';
 import { test } from '../../fixtures';
 import { InventoryPage, InventorySection } from '../../pages/InventoryPage';
+import { env } from '../../support/env';
 
 const { When, Then } = createBdd(test);
 
@@ -112,3 +113,54 @@ Then('the recipe editor page loads with save controls', async ({ adminPage }) =>
     adminPage.getByRole('button', { name: /simpan resep/i }),
   ).toBeVisible();
 });
+
+When(
+  'an unauthenticated client sends GET {string} to the inventory API',
+  async ({ request, scenarioState }, apiPath: string) => {
+    const res = await request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in cashier sends GET {string} to the inventory API',
+  async ({ cashierPage, scenarioState }, apiPath: string) => {
+    const res = await cashierPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends GET {string} to the inventory API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const res = await ownerPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner attempts POST {string} on the inventory API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const cookies = await ownerPage.context().cookies();
+    const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
+    const res = await ownerPage.request.post(`${env.tenantBaseUrl}${apiPath}`, {
+      headers: { 'x-csrf-token': csrf },
+      data: {},
+    });
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+Then(
+  'the inventory API rejects the request with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);
+
+Then(
+  'the inventory API responds with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);

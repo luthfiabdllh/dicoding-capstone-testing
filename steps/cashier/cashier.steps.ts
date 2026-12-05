@@ -350,3 +350,66 @@ Then(
     ).toBeVisible({ timeout: 10_000 });
   },
 );
+
+When(
+  'an unauthenticated client sends GET {string} to the cashier API',
+  async ({ request, scenarioState }, apiPath: string) => {
+    const res = await request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends GET {string} to the cashier API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const res = await ownerPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in admin sends GET {string} to the cashier API',
+  async ({ adminPage, scenarioState }, apiPath: string) => {
+    const res = await adminPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends POST {string} to the cashier API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const cookies = await ownerPage.context().cookies();
+    const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
+    const res = await ownerPage.request.post(`${env.tenantBaseUrl}${apiPath}`, {
+      headers: {
+        'x-csrf-token': csrf,
+        'idempotency-key': randomUUID(),
+      },
+      data: { openingCash: 100000 },
+    });
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in admin sends POST {string} to the cashier API',
+  async ({ adminPage, scenarioState }, apiPath: string) => {
+    const cookies = await adminPage.context().cookies();
+    const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
+    const res = await adminPage.request.post(`${env.tenantBaseUrl}${apiPath}`, {
+      headers: {
+        'x-csrf-token': csrf,
+        'idempotency-key': randomUUID(),
+      },
+      data: { openingCash: 100000 },
+    });
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+Then(
+  'the cashier API rejects the request with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);

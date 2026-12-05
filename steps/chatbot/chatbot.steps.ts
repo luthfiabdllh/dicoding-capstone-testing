@@ -210,3 +210,46 @@ When(
     }
   },
 );
+
+When(
+  'an unauthenticated client sends GET {string} to the complaints API',
+  async ({ request, scenarioState }, apiPath: string) => {
+    const res = await request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in cashier sends GET {string} to the complaints API',
+  async ({ cashierPage, scenarioState }, apiPath: string) => {
+    const res = await cashierPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+    scenarioState.lastResponseBody = (await res.json()) as Record<string, unknown>;
+  },
+);
+
+Then(
+  'the complaints API rejects the request with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);
+
+Then(
+  'the cashier complaints response succeeds without any summary field in active items',
+  async ({ scenarioState }) => {
+    expect(scenarioState.lastResponseStatus).toBe(200);
+    const body = scenarioState.lastResponseBody as {
+      data?: { items?: Array<Record<string, unknown>> } | Array<Record<string, unknown>>;
+    };
+    const items = Array.isArray(body.data)
+      ? body.data
+      : Array.isArray(body.data?.items)
+        ? body.data.items
+        : [];
+    for (const item of items) {
+      expect(item).not.toHaveProperty('summary');
+      expect(item).not.toHaveProperty('messages');
+    }
+  },
+);

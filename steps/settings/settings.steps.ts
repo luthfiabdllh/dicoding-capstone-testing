@@ -144,3 +144,67 @@ Then(
     expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
   },
 );
+
+When(
+  'an unauthenticated client sends GET {string} to the recommendation API',
+  async ({ request, scenarioState }, apiPath: string) => {
+    const res = await request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in cashier sends GET {string} to the recommendation API',
+  async ({ cashierPage, scenarioState }, apiPath: string) => {
+    const res = await cashierPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends GET {string} to the recommendation API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const res = await ownerPage.request.get(`${env.tenantBaseUrl}${apiPath}`);
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends PATCH {string} to the recommendation API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const cookies = await ownerPage.context().cookies();
+    const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
+    const res = await ownerPage.request.patch(`${env.tenantBaseUrl}${apiPath}`, {
+      headers: { 'x-csrf-token': csrf },
+      data: { role: 'main' },
+    });
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+When(
+  'the logged-in owner sends PUT {string} to the recommendation API',
+  async ({ ownerPage, scenarioState }, apiPath: string) => {
+    const cookies = await ownerPage.context().cookies();
+    const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
+    const res = await ownerPage.request.put(`${env.tenantBaseUrl}${apiPath}`, {
+      headers: { 'x-csrf-token': csrf },
+      data: { isFeatured: true, companionMenuItemIds: [] },
+    });
+    scenarioState.lastResponseStatus = res.status();
+  },
+);
+
+Then(
+  'the recommendation API rejects the request with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);
+
+Then(
+  'the recommendation API responds with HTTP status {int}',
+  async ({ scenarioState }, expectedStatus: number) => {
+    expect(scenarioState.lastResponseStatus).toBe(expectedStatus);
+  },
+);
