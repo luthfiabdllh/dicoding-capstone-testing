@@ -82,3 +82,9 @@ Feature: Customer QR Ordering, Cart Manipulation, Discovery, and Co-Purchase Rec
   Scenario: Invalid order tracking token shows order not found feedback
     When the customer opens the order tracking page with token "invalid-order-token-000000"
     Then the customer sees an order not found error state
+
+  @p0 @anti-spam
+  Scenario: Table pending order anti-spam limit blocks the 4th unpaid order with HTTP 409 and cleans up
+    Given an active table QR token is available
+    When a client fills the table up to 3 pending unpaid orders and attempts a 4th unpaid order
+    Then the 4th unpaid order is rejected with HTTP status 409 and error code "TABLE_PENDING_ORDER_LIMIT"

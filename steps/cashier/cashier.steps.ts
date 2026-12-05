@@ -274,3 +274,79 @@ Then(
     );
   },
 );
+
+import { randomUUID } from 'crypto';
+
+When(
+  'the cashier creates an additional order with {string} payment method',
+  async ({ cashierPage, scenarioState }, method: string) => {
+    const pos = new CashierPosPage(cashierPage);
+    await pos.openAdditionalOrderModal();
+    await pos.selectPaymentMethodInAdditionalModal(
+      method === 'QRIS' ? 'QRIS' : 'Tunai',
+    );
+    await pos.addFirstMenuInAdditionalModal();
+
+    const responsePromise = cashierPage.waitForResponse(
+      (res) =>
+        res.url().includes('/additional-orders') &&
+        res.request().method() === 'POST',
+    );
+    await pos.submitAdditionalOrder();
+    const res = await responsePromise;
+    expect(res.status()).toBe(201);
+    const body = (await res.json()) as {
+      data?: { id?: string; invoiceNumber?: string };
+    };
+    scenarioState.additionalOrderId = body.data?.id;
+    scenarioState.additionalInvoiceNumber = body.data?.invoiceNumber;
+  },
+);
+
+Then(
+  'the cashier sees the manual QRIS payment panel for the additional order and settles it to paid',
+  async ({ cashierPage, scenarioState }) => {
+    const pos = new CashierPosPage(cashierPage);
+    await pos.selectQueue('Menunggu pembayaran');
+    await pos.selectOrderByInvoice(scenarioState.additionalInvoiceNumber!);
+    await pos.expectManualQrisPanelVisible();
+
+    const verifyBtn = cashierPage.getByRole('button', {
+      name: /sudah diverifikasi di aplikasi merchant/i,
+    });
+    await expect(verifyBtn).toBeVisible({ timeout: 10_000 });
+
+    if (await verifyBtn.isEnabled()) {
+      await cashierPage
+        .getByLabel(/saya sudah memverifikasi nominal/i)
+        .check();
+      await verifyBtn.click();
+      await expect(
+        cashierPage.getByText(/pembayaran qris dikonfirmasi/i).first(),
+      ).toBeVisible({ timeout: 10_000 });
+    } else {
+      await expect(
+        cashierPage.getByText(/instruksi qris belum tersedia/i),
+      ).toBeVisible();
+      const cookies = await cashierPage.context().cookies();
+      const csrf = cookies.find((c) => c.name === 'csrf_token')?.value ?? '';
+      const settleRes = await cashierPage.request.post(
+        `${env.tenantBaseUrl}/api/v1/orders/${scenarioState.additionalOrderId!}/confirm-qris`,
+        {
+          headers: {
+            'x-csrf-token': csrf,
+            'idempotency-key': randomUUID(),
+          },
+          data: { externalReference: 'E2E-QRIS-REF' },
+        },
+      );
+      expect(settleRes.ok()).toBe(true);
+    }
+
+    await pos.selectQueue('Sedang diproses');
+    await pos.selectOrderByInvoice(scenarioState.additionalInvoiceNumber!);
+    await expect(
+      cashierPage.getByRole('button', { name: /cetak struk/i }).first(),
+    ).toBeVisible({ timeout: 10_000 });
+  },
+);

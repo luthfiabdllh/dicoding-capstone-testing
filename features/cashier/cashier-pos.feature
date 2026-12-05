@@ -67,3 +67,12 @@ Feature: Cashier POS Order Operations, Void, Additional Orders, and Receipts
     When the cashier confirms cash payment for the latest pending order
     And the cashier opens the receipt for the paid order
     Then the receipt page displays the restaurant details, invoice number, and thank you note
+
+  @p1 @qris @additional-order
+  Scenario: Cashier creates a QRIS additional order, inspects the manual QRIS panel, and settles it
+    Given an active table QR token is available
+    And a customer has created a pending "cash" order
+    When the cashier opens the cashier POS page and ensures a shift is open
+    And the cashier selects the pending order in the payment queue
+    And the cashier creates an additional order with "QRIS" payment method
+    Then the cashier sees the manual QRIS payment panel for the additional order and settles it to paid

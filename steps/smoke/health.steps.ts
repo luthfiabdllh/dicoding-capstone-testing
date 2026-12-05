@@ -60,3 +60,55 @@ Then('each surface renders its expected entry page', async ({ scenarioState }) =
   expect(results.tenant).toBeLessThan(400);
   expect(results.platform).toBeLessThan(400);
 });
+
+When(
+  'a client queries {string} across public, tenant, platform, and unknown hosts',
+  async ({ request, scenarioState }, apiPath: string) => {
+    const publicRes = await request.get(`${env.publicBaseUrl}${apiPath}`);
+    const tenantRes = await request.get(`${env.tenantBaseUrl}${apiPath}`);
+    const platformRes = await request.get(`${env.platformBaseUrl}${apiPath}`);
+    const unknownRes = await request.get(`${env.backendBaseUrl}${apiPath}`, {
+      headers: { Host: 'unknown-resto.tumbass.localhost:5173' },
+    });
+
+    scenarioState.lastResponseBody = {
+      publicJson: await publicRes.json(),
+      tenantJson: await tenantRes.json(),
+      platformJson: await platformRes.json(),
+      unknownStatus: unknownRes.status(),
+      unknownJson: await unknownRes.json(),
+    };
+  },
+);
+
+Then(
+  'the host context responses match {string}, {string}, {string}, and HTTP {int} {string}',
+  async (
+    { scenarioState },
+    expectedPublic: string,
+    expectedTenant: string,
+    expectedPlatform: string,
+    expectedUnknownStatus: number,
+    expectedErrorCode: string,
+  ) => {
+    const body = scenarioState.lastResponseBody as {
+      publicJson: { data?: { surface?: string; tenant?: unknown } };
+      tenantJson: { data?: { surface?: string; tenant?: { slug?: string } } };
+      platformJson: { data?: { surface?: string; tenant?: unknown } };
+      unknownStatus: number;
+      unknownJson: { error?: { code?: string } };
+    };
+
+    expect(body.publicJson.data?.surface).toBe(expectedPublic);
+    expect(body.publicJson.data?.tenant).toBeNull();
+
+    expect(body.tenantJson.data?.surface).toBe(expectedTenant);
+    expect(body.tenantJson.data?.tenant?.slug).toBe(env.tenantSlug);
+
+    expect(body.platformJson.data?.surface).toBe(expectedPlatform);
+    expect(body.platformJson.data?.tenant).toBeNull();
+
+    expect(body.unknownStatus).toBe(expectedUnknownStatus);
+    expect(body.unknownJson.error?.code).toBe(expectedErrorCode);
+  },
+);
