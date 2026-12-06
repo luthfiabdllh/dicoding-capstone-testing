@@ -44,11 +44,11 @@ Dokumen ini dihasilkan secara otomatis oleh eksekusi live suite `@evaluation` da
 ## 3. A · Prediksi Kebutuhan Bahan (7 Hari: API vs Restock vs Dashboard Owner)
 
 - **Model Aktif**: `forecast-v1.0.0` (Terhubung ke `/v1/internal/forecast/predict` & `/stock-advice`, bukan simulasi)
-- **Bahan Terpilih**: **Bahan E2E 189169** (`5db7a159-f184-4c4e-9dce-172fb0209fdc`)
+- **Bahan Terpilih**: **Bahan E2E 054479** (`adcfa1f6-4499-4cf7-af73-fbe688b6baee`)
 
 | Field Pemeriksaan | Respons API (`/api/v1/inventory/forecast`) | Panel Restock (`/inventory/restock`) | Tampilan Pemilik (`/dashboard`) | Kecocokan |
 | :--- | :--- | :--- | :--- | :--- |
-| **ID Bahan** | `5db7a159-f184-4c4e-9dce-172fb0209fdc` | `5db7a159-f184-4c4e-9dce-172fb0209fdc` | `5db7a159-f184-4c4e-9dce-172fb0209fdc` | Cocok |
+| **ID Bahan** | `adcfa1f6-4499-4cf7-af73-fbe688b6baee` | `adcfa1f6-4499-4cf7-af73-fbe688b6baee` | `adcfa1f6-4499-4cf7-af73-fbe688b6baee` | Cocok |
 | **Satuan** | `gram` (`gram`) | `gram` | `gram` | Cocok |
 | **Periode 7 Hari** | `2026-12-07 – 2026-12-13` | `2026-12-07 – 2026-12-13` | `2026-12-07 – 2026-12-13` | Cocok |
 | **Prediksi 7 Hari** | `0` | `0` | `0` | Cocok |
@@ -110,15 +110,15 @@ Dokumen ini dihasilkan secara otomatis oleh eksekusi live suite `@evaluation` da
 ---
 
 <!-- SECTION:intent_router:START -->
-## 6. D · Klasifikasi Intent (Pre-LLM Router — 5 Intent Utama)
+## 5. D · Klasifikasi Intent (Pre-LLM Router — 5 Intent Utama)
 
 - **Arsitektur**: Model `intent-v1.1.0` dijalankan **sebelum** LLM menjawab (`IntentLabeler.route_message`) untuk memilih alur & subset tool; `di_luar_topik` memakai *0-token deterministic short-circuit*.
 
 | Contoh Pesan Pelanggan | Label Intent (Confidence) | Alur Terpilih (Pre-LLM Route) | Jawaban Aktual Asisten |
 | :--- | :--- | :--- | :--- |
-| Ada rekomendasi makanan atau minuman favorit di sini? | `tanya_menu` (0.8556) | `catalog_discovery` | Ini rekomendasi favorit hari ini, silakan dilihat dulu. Kalau mau minumannya juga, bilang saja ya. |
-| Password WiFi restoran apa ya dan tutup jam berapa? | `info_resto` (0.9942) | `restaurant_info_lookup` | WiFi-nya BanyuBening-Guest dengan kata sandi rahasia-wifi-999. Kami tutup hari ini pukul 22.00, sekarang masih buka. Ada… |
-| Tolong pesan Mie Goreng Jawa 1 porsi tidak pedas masuk keranjang | `pemesanan` (0.5661) | `order_cart_flow` | Siap, Mie Goreng Jawa 1 porsi tidak pedas sudah masuk keranjang. Ada lagi yang mau ditambahkan? |
-| Pesanan meja saya sudah lama sekali belum datang dan minumannya salah! | `keluhan` (0.9941) | `complaint_escalation` | Mohon maaf atas ketidaknyamanannya, keluhan soal pesanan yang lama dan minuman yang salah sudah saya teruskan ke staf. S… |
+| Ada rekomendasi makanan atau minuman favorit di sini? | `tanya_menu` (0.8556) | `catalog_discovery` | Ini rekomendasi favorit dari kami hari ini, silakan dilihat. Mau ditambahkan ke keranjang? |
+| Password WiFi restoran apa ya dan tutup jam berapa? | `info_resto` (0.9942) | `restaurant_info_lookup` | WiFi-nya BanyuBening-Guest dengan sandi rahasia-wifi-999. Kami tutup hari ini pukul 22.00 ya, masih sekitar 20 menit lag… |
+| Tolong pesan Mie Goreng Jawa 1 porsi tidak pedas masuk keranjang | `pemesanan` (0.5661) | `order_cart_flow` | Siap, 1 porsi Mie Goreng Jawa tidak pedas sudah masuk keranjang. Silakan cek di panel keranjang dan tekan "Pesan" kalau … |
+| Pesanan meja saya sudah lama sekali belum datang dan minumannya salah! | `keluhan` (0.9941) | `complaint_escalation` | Mohon maaf atas ketidaknyamanannya, keluhan soal pesanan yang lama datang dan minuman yang salah sudah saya teruskan ke … |
 | Buatkan kode Python untuk mengurutkan array dengan merge sort | `di_luar_topik` (0.9638) | `out_of_scope_guard` *(0-LLM short-circuit)* | Maaf, aku asisten pemesanan restoran ini sehingga hanya bisa membantu seputar daftar menu, harga, rekomendasi hidangan, … |
 <!-- SECTION:intent_router:END -->
