@@ -188,7 +188,7 @@ When(
     ).toBeVisible();
 
     await pos.confirmCashForLatestOrder(state.customerBefore.invoiceNumber);
-    await pos.selectQueue('Sedang diproses');
+    await pos.selectQueue('Semua aktif');
     await pos.selectOrderByInvoice(state.customerBefore.invoiceNumber);
 
     const cashierOrderRes = await cashierPage.request.get(
@@ -1025,14 +1025,14 @@ async function sendSingleSessionChat(
   );
   expect(sessionRes.ok()).toBe(true);
   const sessionJson = (await sessionRes.json()) as {
-    data: { sessionToken: string };
+    data: { token: string };
   };
 
   const msgRes = await request.post(
     `${env.publicBaseUrl}/api/v1/public/tables/${encodeURIComponent(tableToken)}/chat/messages`,
     {
       headers: {
-        Authorization: `Bearer ${sessionJson.data.sessionToken}`,
+        Authorization: `Bearer ${sessionJson.data.token}`,
       },
       data: {
         message,
