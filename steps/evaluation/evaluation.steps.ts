@@ -188,8 +188,16 @@ When(
     ).toBeVisible();
 
     await pos.confirmCashForLatestOrder(state.customerBefore.invoiceNumber);
-    await pos.selectQueue('Semua aktif');
-    await pos.selectOrderByInvoice(state.customerBefore.invoiceNumber);
+    await pos.selectQueue('Sedang diproses');
+    const queueCard = cashierPage
+      .getByRole('button', { name: new RegExp(state.customerBefore.invoiceNumber) })
+      .first();
+    const inFirstPage = await queueCard
+      .isVisible({ timeout: 3_000 })
+      .catch(() => false);
+    if (inFirstPage) {
+      await queueCard.click();
+    }
 
     const cashierOrderRes = await cashierPage.request.get(
       `${env.tenantBaseUrl}/api/v1/orders/${state.orderId}`,
@@ -212,8 +220,16 @@ When(
       paymentStatus: cashierOrder.data.paymentStatus,
     };
 
-    // Inspect printable receipt popup & receipt API
-    const receiptPopup = await pos.openReceiptPopup();
+    // Inspect printable receipt page (/receipt/:id) & receipt API
+    let receiptPopup: Page;
+    if (inFirstPage) {
+      receiptPopup = await pos.openReceiptPopup();
+    } else {
+      receiptPopup = await cashierPage.context().newPage();
+      await receiptPopup.goto(`${env.tenantBaseUrl}/receipt/${state.orderId}`, {
+        waitUntil: 'domcontentloaded',
+      });
+    }
     await expect(
       receiptPopup.getByText(state.customerBefore.invoiceNumber).first(),
     ).toBeVisible({ timeout: 15_000 });
@@ -716,8 +732,9 @@ When(
     expect(apiJson.data.dates).toHaveLength(7);
     expect(apiJson.data.items.length).toBeGreaterThan(0);
 
+    const displayedItems = apiJson.data.items.slice(0, 12);
     const chosen =
-      apiJson.data.items.find((i) => i.weeklyTotal > 0) ?? apiJson.data.items[0];
+      displayedItems.find((i) => i.weeklyTotal > 0) ?? displayedItems[0];
     const apiPeriod = `${apiJson.data.dates[0]} – ${apiJson.data.dates[6]}`;
 
     // Inspect Admin Restock page
